@@ -22,6 +22,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.Rectangle;
@@ -36,6 +37,7 @@ import utils.robocode.BattleControl;
 import utils.robocode.BattleRecording;
 import utils.robocode.BattleRecording.Turn;
 import widgets.BattleAudio;
+import widgets.IdleCursor;
 import widgets.OnScreen;
 import widgets.Song;
 import widgets.Sfx;
@@ -321,6 +323,8 @@ public class BattleArena3D extends StackPane {
 		new ArenaBuilder(this).buildOverlay();
 
 		this.controls.installControls();
+		// The pointer does not stay in front of the battle the audience watches
+		IdleCursor.hideWhenIdle(this, Duration.seconds(2));
 		this.hud.showBanner("", null);
 		this.loading.getStyleClass().add("arena-loading");
 		this.rounds.beginLoading();
