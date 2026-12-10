@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.LongConsumer;
 
 import javax.imageio.ImageIO;
 
@@ -40,6 +41,7 @@ import tournament.Bracket;
 import tournament.Match;
 import tournament.Status;
 import tournament.ChampionshipService;
+import tournament.OpponentService;
 import utils.configuration.Configuration;
 import utils.configuration.INewConfigurationHandle;
 import utils.database.Database;
@@ -261,6 +263,49 @@ class RegistrationFlowTest {
 
 	@Test
 	@Order(5)
+	void editingReplacesTheFilesThatWereSent() throws Exception {
+		HttpClient client = newClient();
+		assertTrue(login(client, "team1", "pass2").contains("team1.MyBot"));
+		// The program is told, so the screens show the robot as the team saved it
+		List<Long> told = new ArrayList<Long>();
+		LongConsumer listener = told::add;
+		OpponentService.addListener(listener);
+
+		BufferedImage image = new BufferedImage(32, 24, BufferedImage.TYPE_INT_RGB);
+		ByteArrayOutputStream png = new ByteArrayOutputStream();
+		ImageIO.write(image, "png", png);
+		byte[] newLogo = png.toByteArray();
+		byte[] newMusic = music.clone();
+		newMusic[newMusic.length - 1] ^= 1;
+
+		String page = new Form().field("login", "team1").field("password", "").field("teamWarcry", "New cry").field("name[]", "Bia").field("email[]", "bia@example.com").field("registration[]", "12345")
+				.file("robotJarFile", "team1.MyBot_2.0.jar", new byte[] { 4, 5, 6 }).file("robotJavaFile", "MyBot.java", "class MyBot2 {}".getBytes())
+				.file("teamMusic", "other.mp3", newMusic).file("teamLogo", "other.png", newLogo).post(client, "edit");
+		assertTrue(page.contains("Robô salvo com sucesso"), page);
+
+		Opponent saved = findOpponent("team1");
+		assertArrayEquals(new byte[] { 4, 5, 6 }, saved.getCompiledRobot());
+		assertEquals("class MyBot2 {}", saved.getSourceCode());
+		assertArrayEquals(newMusic, saved.getMusic());
+		assertArrayEquals(newLogo, saved.getImage());
+		OpponentService.removeListener(listener);
+		assertEquals(List.of(saved.getId()), told);
+	}
+
+	@Test
+	@Order(6)
+	void aPersonIsListedOnce() throws Exception {
+		HttpClient client = newClient();
+		assertTrue(login(client, "team1", "pass2").contains("team1.MyBot"));
+
+		String page = new Form().field("login", "team1").field("password", "").field("teamWarcry", "New cry").field("name[]", "Bia").field("email[]", "bia@example.com").field("registration[]", "12345")
+				.field("name[]", "Bia de novo").field("email[]", "bia@example.com").field("registration[]", "54321").post(client, "edit");
+		assertTrue(page.contains("O e-mail bia@example.com aparece mais de uma vez"), page);
+		assertEquals(1, findOpponent("team1").getAuthors().size());
+	}
+
+	@Test
+	@Order(7)
 	void logoutEndsTheSession() throws Exception {
 		HttpClient client = newClient();
 		login(client, "team1", "pass2");
@@ -269,7 +314,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	@Order(6)
+	@Order(8)
 	void rejectsMusicThatCanNotBePlayed() throws Exception {
 		String page = new Form().field("login", "noise").field("password", "x").field("teamWarcry", "x").field("name[]", "Ana").field("email[]", "ana@example.com").field("registration[]", "12345")
 				.file("robotJarFile", "noise.Bot_1.0.jar", new byte[] { 1 }).file("robotJavaFile", "Bot.java", "class Bot {}".getBytes())
@@ -278,7 +323,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	@Order(7)
+	@Order(9)
 	void championshipIsSavedAndRebuilt() throws Exception {
 		assertTrue(newRobotForm("team3", "team3.Bot_1.0.jar").post(newClient(), "new").contains("Robô salvo com sucesso"));
 		assertTrue(newRobotForm("team4", "team4.Bot_1.0.jar").post(newClient(), "new").contains("Robô salvo com sucesso"));
@@ -314,7 +359,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	@Order(8)
+	@Order(10)
 	void sqliteIsConfiguredForConcurrentAccess() {
 		Object journal = Database.read(em -> em.createNativeQuery("PRAGMA journal_mode").getSingleResult());
 		assertEquals("wal", journal.toString().toLowerCase());

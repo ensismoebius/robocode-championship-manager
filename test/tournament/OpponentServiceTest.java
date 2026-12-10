@@ -10,8 +10,10 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.LongConsumer;
 
 import javax.imageio.ImageIO;
 
@@ -175,6 +177,37 @@ class OpponentServiceTest {
 		// A new password is hashed for the whole team
 		OpponentService.save(id, new RobotData("alpha", "Corners2", "novo-login", "nova-senha", "Outro grito", 2, "class Novo {}", null, null, null, change.authors()));
 		assertTrue(PasswordHasher.verify("nova-senha", OpponentService.all().get(0).getAuthors().get(0).getPassword()));
+	}
+
+	@Test
+	void changingARobotReplacesTheFilesThatWereSent() throws IOException {
+		long id = OpponentService.save(0, robot("alpha", "Corners", "alpha-login")).getId();
+		Opponent before = OpponentService.all().get(0);
+		long authorId = before.getAuthors().get(0).getId();
+		byte[] newLogo = png(60, 50);
+		byte[] newMusic = tone();
+		newMusic[newMusic.length - 1] ^= 1;
+		byte[] newJar = new byte[] { 4, 5, 6, 7 };
+
+		OpponentService.save(id, new RobotData("alpha", "Corners", "alpha-login", "", "Grito de guerra", 1.5, "class Robo {}", newLogo, newMusic, newJar,
+				List.of(new AuthorData(authorId, "Ada Lovelace", "123456", "ada@time.org"))));
+
+		Opponent after = OpponentService.all().get(0);
+		assertArrayEquals(newLogo, after.getImage());
+		assertArrayEquals(newMusic, after.getMusic());
+		assertArrayEquals(newJar, after.getCompiledRobot());
+	}
+
+	@Test
+	void theListenersAreToldOfEachRobotSavedUntilTheyAreRemoved() {
+		List<Long> told = new ArrayList<Long>();
+		LongConsumer listener = told::add;
+		OpponentService.addListener(listener);
+		OpponentService.saved(7);
+		OpponentService.removeListener(listener);
+		OpponentService.saved(8);
+
+		assertEquals(List.of(7L), told);
 	}
 
 	@Test

@@ -256,7 +256,8 @@ public class BattleArena3D extends StackPane {
 		/** Advances the battle by the time since the last frame. */
 		@Override
 		public void handle(long now) {
-			double deltaTime = this.last < 0 ? 0 : Math.min(0.1, (now - this.last) / 1e9);
+			// Never backwards: a negative step would rewind the battle to turns that do not exist
+			double deltaTime = this.last < 0 ? 0 : Math.max(0, Math.min(0.1, (now - this.last) / 1e9));
 			this.last = now;
 			BattleArena3D.this.update(deltaTime);
 		}

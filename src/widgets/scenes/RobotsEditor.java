@@ -11,8 +11,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
@@ -50,7 +48,7 @@ public class RobotsEditor extends StackPane {
 	private final Runnable onSaved;
 	private final Runnable onBack;
 
-	private final ListView<Opponent> robots = new ListView<Opponent>();
+	private final RobotList robots = new RobotList(this::selectionChanged);
 	private final Button newRobot = new Button("+ Novo");
 	private final Button deleteRobot = new Button("Excluir");
 	private final Label title = new Label();
@@ -198,15 +196,6 @@ public class RobotsEditor extends StackPane {
 
 	/** The list of the robots at the left, with the buttons that add a robot and remove the one in the form. */
 	private VBox buildList() {
-		this.robots.setPrefWidth(220);
-		this.robots.setCellFactory(list -> new ListCell<Opponent>() {
-			@Override
-			protected void updateItem(Opponent robot, boolean empty) {
-				super.updateItem(robot, empty);
-				setText(empty || robot == null ? null : robot.getFullName());
-			}
-		});
-		this.robots.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> this.selectionChanged(previous, selected));
 		HBox buttons = new HBox(6, this.newRobot, this.deleteRobot);
 		VBox list = new VBox(6, this.label("Robôs", "panel-title"), buttons, this.robots);
 		list.setMinWidth(Region.USE_PREF_SIZE);
@@ -296,8 +285,7 @@ public class RobotsEditor extends StackPane {
 	 *            the robot to show, or any other number for the first one; with no robot the form is for a new one
 	 */
 	private void loadRobots(long selectId) {
-		List<Opponent> all = OpponentService.all();
-		this.robots.getItems().setAll(all);
+		List<Opponent> all = this.robots.reload();
 		if (all.isEmpty()) {
 			this.show(new Opponent());
 			return;
@@ -308,9 +296,6 @@ public class RobotsEditor extends StackPane {
 
 	/** Asks before leaving a robot with changes that were not saved, then shows the selected one. */
 	private void selectionChanged(Opponent previous, Opponent selected) {
-		if (selected == null) {
-			return;
-		}
 		if (!this.confirmDiscard()) {
 			// Back to the robot being edited, after the list finishes the change
 			Platform.runLater(() -> {
@@ -323,6 +308,26 @@ public class RobotsEditor extends StackPane {
 			return;
 		}
 		this.show(selected);
+	}
+
+	/**
+	 * A team saved its robot on the web: the list shows the robots as they are now. The robot in the form is shown again, with the
+	 * new code, logo and music, unless the organizer is changing it; then the organizer is told, because saving would put back
+	 * what the team replaced.
+	 */
+	public void robotSaved(long opponentId) {
+		boolean shown = this.current != null && this.current.getId() == opponentId;
+		if (shown && !this.dirty) {
+			this.loadRobots(opponentId);
+			this.error.setText("");
+			this.saved.setText("A equipe acabou de atualizar este robô pela web.");
+			return;
+		}
+		this.robots.reloadQuietly();
+		if (shown) {
+			this.saved.setText("");
+			this.error.setText("A equipe acabou de atualizar este robô pela web. Descarte suas alterações para ver a versão nova: salvar agora desfaz o que a equipe enviou.");
+		}
 	}
 
 	/** True when there is nothing to lose, or the organizer agrees to lose the changes that were not saved. */

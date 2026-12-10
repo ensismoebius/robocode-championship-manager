@@ -2,7 +2,9 @@ package jetty.servlets;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jetty.servlets.RobotUploads.Upload;
 import model.Author;
 import model.Opponent;
+import tournament.OpponentService;
 import utils.configuration.Configuration;
 import utils.database.Database;
 import utils.text.TextTemplate;
@@ -168,6 +171,8 @@ public class RobotEditor extends HttpServlet {
 
 			Opponent saved = this.saveOpponent(robot);
 			ServletAuthenticator.login(req, saved.getId());
+			// The program shows the robot as it is now, not as it was when it was read
+			OpponentService.saved(saved.getId());
 
 			// Post/Redirect/Get, so reloading the page does not post again
 			resp.setStatus(HttpServletResponse.SC_SEE_OTHER);
@@ -398,6 +403,15 @@ public class RobotEditor extends HttpServlet {
 		for (String name : arrName) {
 			if (name == null || name.trim().isEmpty()) {
 				errors.add("Informe nomes válidos");
+				break;
+			}
+		}
+
+		// Each person once: the authors are matched by e-mail when the robot is updated
+		Set<String> mails = new HashSet<String>();
+		for (String mail : arrEmail) {
+			if (mail != null && !mails.add(mail.trim())) {
+				errors.add("O e-mail " + mail.trim() + " aparece mais de uma vez");
 				break;
 			}
 		}

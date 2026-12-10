@@ -2,9 +2,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.LongConsumer;
 
 import jakarta.persistence.PersistenceException;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -14,6 +16,7 @@ import jetty.server.HttpServer;
 import model.Championship;
 import model.Opponent;
 import tournament.Bracket;
+import tournament.OpponentService;
 import tournament.Match;
 import utils.configuration.Configuration;
 import utils.database.Database;
@@ -97,6 +100,8 @@ public class Main extends Application {
 	private final Ceremony ceremony = new Ceremony(this);
 	/** Follows the configuration while the program runs, see stop */
 	private final Runnable configurationListener = this::applyConfiguration;
+	/** Reads the robots again when a team saves one on the web, see robotSavedOnTheWeb */
+	private final LongConsumer robotListener = identifier -> Platform.runLater(() -> this.robotSavedOnTheWeb(identifier));
 	final BattleRunner battles = new BattleRunner(this);
 
 	/** Starts the application. */
@@ -122,6 +127,9 @@ public class Main extends Application {
 
 		// Binds the keys to actions
 		primaryStage.addEventHandler(KeyEvent.KEY_PRESSED, this.keys::handle);
+
+		// The robots the teams save on the web are read again by the screens that show them
+		OpponentService.addListener(this.robotListener);
 
 		// Start the web server for remote robots uploads
 		this.startWebServer();
@@ -166,6 +174,7 @@ public class Main extends Application {
 	@Override
 	public void stop() {
 		Configuration.removeListener(this.configurationListener);
+		OpponentService.removeListener(this.robotListener);
 		this.resetAllScenes();
 		if (this.httpServer != null) {
 			this.httpServer.stop();
@@ -350,6 +359,26 @@ public class Main extends Application {
 	/** Reads the robots of the championship again, after they were changed. */
 	void reloadOpponents() {
 		flow.reloadOpponents();
+	}
+
+	/**
+	 * A team saved its robot on the web. The championship reads its robots again, so the next versus, battle and podium have the
+	 * new code, logo and music; the bracket on the screen is drawn again with them, and the robots editor shows the new version.
+	 */
+	void robotSavedOnTheWeb(long opponentId) {
+		try {
+			boolean inChampionship = this.opponents.containsKey(opponentId);
+			this.reloadOpponents();
+			if (inChampionship && !this.battleRunning && this.bracketScene != null && GameWindow.getScreen() == this.bracketScene) {
+				this.showBracket();
+			}
+			if (this.robotsScene != null) {
+				this.robotsScene.robotSaved(opponentId);
+			}
+		} catch (RuntimeException runtimeException) {
+			// The screens keep what they show: they read the robots again the next time they are opened
+			runtimeException.printStackTrace();
+		}
 	}
 
 	/**

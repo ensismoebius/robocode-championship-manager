@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.LongConsumer;
 import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
@@ -59,8 +61,31 @@ public final class OpponentService {
 			byte[] image, byte[] music, byte[] jar, List<AuthorData> authors) {
 	}
 
+	/** Told the id of each robot the teams save on the web, see {@link #saved(long)} */
+	private static final List<LongConsumer> listeners = new CopyOnWriteArrayList<LongConsumer>();
+
 	/** Only static methods: this class is not instantiated. */
 	private OpponentService() {
+	}
+
+	/** Tells the listener the id of each robot a team saves on the web, from the thread of the web server. */
+	public static void addListener(LongConsumer listener) {
+		OpponentService.listeners.add(listener);
+	}
+
+	/** Stops telling the listener about the robots that are saved. */
+	public static void removeListener(LongConsumer listener) {
+		OpponentService.listeners.remove(listener);
+	}
+
+	/**
+	 * Tells the listeners that a team saved its robot on the web: the screens of the program, which keep the robots they show,
+	 * read them again, so the new code, logo and music are the ones that are shown and that fight.
+	 */
+	public static void saved(long opponentId) {
+		for (LongConsumer listener : OpponentService.listeners) {
+			listener.accept(opponentId);
+		}
 	}
 
 	/** All the robots registered, in the order they registered. */

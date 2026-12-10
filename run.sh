@@ -8,7 +8,8 @@
 set -e
 cd "$(dirname "$0")"
 
-JAR=target/RobocodeChampManager-5-all.jar
+VERSION=$(sed -n 's:^[[:space:]]*<version>\([^<]*\)</version>[[:space:]]*$:\1:p' pom.xml | head -1)
+JAR=target/RobocodeChampManager-$VERSION-all.jar
 FORCE=0
 SKIP_TESTS=-DskipTests
 

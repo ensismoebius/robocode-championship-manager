@@ -520,6 +520,14 @@ Os robôs são copiados para `<robocode>/robots` como `equipe.Robo.jar` antes de
 ./run.sh --test     # roda os testes
 ```
 
+No Windows, o equivalente é o `run.bat`, com as mesmas opções. Se faltar o JDK 21, o Maven ou o Robocode, ele instala o que falta só para o usuário atual (em `%LOCALAPPDATA%\rcm-tools` e `%USERPROFILE%\robocode`), sem pedir administrador:
+
+```bat
+run.bat
+run.bat --build
+run.bat --test
+```
+
 ou, sem o script:
 
 ```bash

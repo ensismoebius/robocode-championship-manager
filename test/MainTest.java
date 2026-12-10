@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.AfterAll;
@@ -25,8 +26,11 @@ import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 import support.DialogFields;
 import support.FxSupport;
+import model.Opponent;
 import support.TestConfiguration;
+import tournament.OpponentService;
 import utils.configuration.Configuration;
+import utils.database.Database;
 import widgets.GameWindow;
 import widgets.scenes.BattleViewer;
 import widgets.scenes.BracketViewer;
@@ -115,6 +119,25 @@ class MainTest {
 
 	@Test
 	@Order(4)
+	void aRobotSavedOnTheWebIsReadAgainAndTheBracketIsDrawnWithIt() {
+		long robotId = program.championship.getSeeds().get(0).getId();
+		Object before = FxSupport.run(() -> GameWindow.getScreen());
+		byte[] logo = { 1, 2, 3, 4 };
+
+		// What the web does: the robot is saved and the program is told
+		Database.inTransaction(entityManager -> {
+			entityManager.find(Opponent.class, robotId).setImage(logo);
+			return null;
+		});
+		OpponentService.saved(robotId);
+
+		assertTrue(waitUntil(() -> Arrays.equals(logo, program.opponents.get(robotId).getImage()), 5000));
+		assertTrue(waitUntil(() -> FxSupport.run(() -> GameWindow.getScreen()) != before, 5000));
+		assertInstanceOf(BracketViewer.class, FxSupport.run(() -> GameWindow.getScreen()));
+	}
+
+	@Test
+	@Order(5)
 	void theNextMatchIsSelectedAndTheBattleStartsOnRobocode() {
 		// The next key selects the next match of the bracket by itself
 		press(KeyCode.N, false);
@@ -129,7 +152,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(5)
+	@Order(6)
 	void theWinnerIsDeclaredByHandAndTheRobotIsShown() {
 		pressAndAnswer(KeyCode.DIGIT1, false, "OK");
 
@@ -138,7 +161,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(6)
+	@Order(7)
 	void theLastResultIsUndone() {
 		pressAndAnswer(KeyCode.Z, true, "OK");
 
@@ -146,7 +169,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(7)
+	@Order(8)
 	void theRobotsAndTheVersusScreenOfTheMatchAreShown() {
 		press(KeyCode.M, false);
 		assertInstanceOf(ShowOponent.class, FxSupport.run(() -> GameWindow.getScreen()));
@@ -156,7 +179,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(8)
+	@Order(9)
 	void theRobotsAreExportedToFiles() {
 		pressAndAnswer(KeyCode.X, false, "OK");
 
@@ -164,7 +187,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(9)
+	@Order(10)
 	void theConfigurationIsReviewedButNotWhileABattleRuns() {
 		program.battleRunning = true;
 		pressAndAnswer(KeyCode.C, false, "OK");
@@ -177,7 +200,7 @@ class MainTest {
 	}
 
 	@Test
-	@Order(10)
+	@Order(11)
 	void theChampionIsCrownedWhenTheBracketEnds() {
 		while (!program.bracket.isFinished()) {
 			program.selectedMatch = program.bracket.getNextMatch().orElseThrow().getCode();

@@ -520,6 +520,14 @@ You need the **JDK 21** and **Maven**. JavaFX, Jetty, Hibernate, SQLite and the 
 ./run.sh --test     # runs the tests
 ```
 
+On Windows, the equivalent is `run.bat`, with the same options. If JDK 21, Maven or Robocode are missing, it installs them for the current user only (in `%LOCALAPPDATA%\rcm-tools` and `%USERPROFILE%\robocode`), without administrator rights:
+
+```bat
+run.bat
+run.bat --build
+run.bat --test
+```
+
 or, without the script:
 
 ```bash
