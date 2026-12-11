@@ -45,8 +45,8 @@ if [ "$FORCE" = 1 ] || [ ! -f "$JAR" ] || [ -n "$(find pom.xml src -newer "$JAR"
 		echo "Maven not found, it is needed to build the program" >&2
 		exit 1
 	fi
-	echo "Building..."
-	mvn -q -B package $SKIP_TESTS
+	echo "Building with Maven (the first build downloads the libraries, it takes a few minutes)..."
+	mvn -B package $SKIP_TESTS
 fi
 
 # A leftover instance holds the port of the registration web server

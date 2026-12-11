@@ -16,7 +16,7 @@ $jar = "target\RobocodeChampManager-$version-all.jar"
 $windowsVersion = if ($version -notmatch '\.') { "$version.0" } else { $version }
 
 Write-Host "Building $jar..."
-mvn -B -q -DskipTests package
+mvn -B -DskipTests package
 if ($LASTEXITCODE -ne 0) { throw "Maven failed" }
 
 # The modules the program needs, found by jdeps, plus the ones it loads by reflection

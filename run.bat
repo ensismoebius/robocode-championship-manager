@@ -83,8 +83,8 @@ goto check_running
 :build
 set "SKIP_TESTS=-DskipTests"
 if defined TEST set "SKIP_TESTS="
-echo Building...
-call mvn -q -B package %SKIP_TESTS%
+echo Building with Maven (the first build downloads the libraries, it takes a few minutes)...
+call mvn -B package %SKIP_TESTS%
 if errorlevel 1 exit /b 1
 
 :check_running

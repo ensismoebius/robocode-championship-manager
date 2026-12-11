@@ -51,7 +51,7 @@ VERSION=$(sed -n 's:^\t<version>\(.*\)</version>$:\1:p' pom.xml | head -1)
 JAR=target/RobocodeChampManager-$VERSION-all.jar
 
 echo "Building $JAR..."
-mvn -B -q -DskipTests package
+mvn -B -DskipTests package
 
 # The modules the program needs, found by jdeps, plus the ones it loads by reflection
 MODULES=$( (jdeps --print-module-deps --ignore-missing-deps "$JAR"; echo "java.desktop,java.naming,java.management,java.sql,java.xml,java.prefs,java.logging,java.net.http,jdk.crypto.ec,jdk.unsupported") | tr ',' '\n' | sed '/^$/d' | sort -u | paste -sd, -)

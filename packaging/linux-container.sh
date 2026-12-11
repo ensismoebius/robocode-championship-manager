@@ -16,7 +16,7 @@ ubuntu | debian)
 	sh packaging/build-installer.sh deb
 	;;
 fedora)
-	dnf install -y -q java-25-openjdk-devel java-25-openjdk-jmods maven rpm-build binutils
+	dnf install -y java-25-openjdk-devel java-25-openjdk-jmods maven rpm-build binutils
 	sh packaging/build-installer.sh rpm
 	;;
 arch)
