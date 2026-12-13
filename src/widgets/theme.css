@@ -609,7 +609,6 @@
 	-fx-font-family: "Press Start 2P";
 	-fx-font-size: 10px;
 	-fx-text-fill: -rc-danger;
-	-fx-min-width: -fx-pref-width;
 }
 
 .arena-comment-text {

@@ -23,6 +23,8 @@ Simple to control with the keyboard!</description>
 		<hibernate.version>7.4.13.Final</hibernate.version>
 		<!-- JavaFX native libraries of the system being built, see the profiles below -->
 		<javafx.platform>linux</javafx.platform>
+		<!-- JaCoCo may append its agent to the test JVM arguments -->
+		<argLine></argLine>
 		<!-- The virtual screen of the tests (see the profile headless) -->
 		<test.display>:87</test.display>
 	</properties>
@@ -65,6 +67,9 @@ Simple to control with the keyboard!</description>
 							</environmentVariables>
 							<systemPropertyVariables>
 								<test.xvfb>${test.display}</test.xvfb>
+								<java.awt.headless>true</java.awt.headless>
+								<!-- Allow JavaFX to use the Xvfb OpenGL software renderer for 3D tests -->
+								<prism.forceGPU>true</prism.forceGPU>
 							</systemPropertyVariables>
 						</configuration>
 					</plugin>
@@ -132,6 +137,7 @@ Simple to control with the keyboard!</description>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.6</version>
 				<configuration>
+					<argLine>@{argLine} --module-path "${settings.localRepository}/org/openjfx/javafx-base/${javafx.version}/javafx-base-${javafx.version}-${javafx.platform}.jar${path.separator}${settings.localRepository}/org/openjfx/javafx-graphics/${javafx.version}/javafx-graphics-${javafx.version}-${javafx.platform}.jar${path.separator}${settings.localRepository}/org/openjfx/javafx-controls/${javafx.version}/javafx-controls-${javafx.version}-${javafx.platform}.jar" --add-modules javafx.controls</argLine>
 					<systemPropertyVariables>
 						<!-- Keeps tests away from the real ~/robocodeChampManager.config -->
 						<user.home>${project.build.directory}/test-home</user.home>

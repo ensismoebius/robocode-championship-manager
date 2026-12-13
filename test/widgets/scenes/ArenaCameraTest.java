@@ -3,17 +3,28 @@ package widgets.scenes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import javafx.stage.Stage;
 import support.FxSupport;
 
 /** The director of the battle: the cuts to the victim of a strong hit, the camera kept clear of the robots, and the choice of the shots. */
 class ArenaCameraTest {
 
+	private Stage window;
+
+	@AfterEach
+	void closeWindow() {
+		if (this.window != null) {
+			FxSupport.close(this.window);
+		}
+	}
+
 	@Test
 	void aStrongHitCutsToItsVictimAndTheCameraKeepsClearOfTheRobots() {
 		BattleArena3D arena = ArenaSimulation.arena(ArenaSimulation.fighters(), "NEON");
-		FxSupport.show(arena);
+		this.window = FxSupport.show(arena);
 		ArenaSimulation.battle(arena, ArenaSimulation.recording(ArenaSimulation.OUTPUT), 60, 0.05);
 
 		FxSupport.runVoid(() -> {
@@ -42,7 +53,7 @@ class ArenaCameraTest {
 	@Test
 	void theShotsOfTheBattleAreChosenEvenUnderTension() {
 		BattleArena3D arena = ArenaSimulation.arena(ArenaSimulation.fighters(), "NEON");
-		FxSupport.show(arena);
+		this.window = FxSupport.show(arena);
 		ArenaSimulation.battle(arena, ArenaSimulation.recording(ArenaSimulation.OUTPUT), 60, 0.05);
 
 		FxSupport.runVoid(() -> {

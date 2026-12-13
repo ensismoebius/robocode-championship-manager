@@ -118,6 +118,7 @@ final class ArenaCommentary {
 
 		Label tag = this.liveTag;
 		tag.getStyleClass().add("arena-comment-tag");
+		tag.setMinWidth(Region.USE_PREF_SIZE);
 		this.commentText.getStyleClass().add("arena-comment-text");
 		this.commentText.setWrapText(true);
 		this.ticker.getChildren().addAll(tag, this.commentText);

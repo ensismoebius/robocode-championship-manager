@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import javafx.stage.Stage;
 import model.Author;
 import model.Opponent;
 import support.ChampionshipFixture;
@@ -16,6 +18,15 @@ import support.FxSupport;
 import widgets.Confetti;
 
 class ShowOponentTest {
+
+	private Stage window;
+
+	@AfterEach
+	void closeWindow() {
+		if (this.window != null) {
+			FxSupport.close(this.window);
+		}
+	}
 
 	private static Opponent robot() throws IOException {
 		Opponent opponent = ChampionshipFixture.opponents(1).get(0);
@@ -25,7 +36,7 @@ class ShowOponentTest {
 	}
 
 	/** Fills the card with the robot on the JavaFX thread, the way the screens do. */
-	private static ShowOponent card(Opponent opponent, String title, boolean champion) {
+	private ShowOponent card(Opponent opponent, String title, boolean champion) {
 		ShowOponent card = FxSupport.run(ShowOponent::new);
 		FxSupport.runVoid(() -> {
 			try {
@@ -34,7 +45,7 @@ class ShowOponentTest {
 				throw new IllegalStateException(ioException);
 			}
 		});
-		FxSupport.show(card);
+		this.window = FxSupport.show(card);
 		return card;
 	}
 

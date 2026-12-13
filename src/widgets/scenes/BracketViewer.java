@@ -239,7 +239,7 @@ public class BracketViewer extends StackPane {
 		this.nextTag.getStyleClass().add("next-tag");
 		this.nextTag.setMouseTransparent(true);
 		this.canvas.getChildren().add(this.nextTag);
-		this.nextTag.applyCss();
+		this.applyCss();
 		double width = this.nextTag.prefWidth(-1);
 		this.nextTag.relocate(card.getLayoutX() + (CARD_W - width) / 2, card.getLayoutY() - 34);
 		Theme.blink(this.nextTag);

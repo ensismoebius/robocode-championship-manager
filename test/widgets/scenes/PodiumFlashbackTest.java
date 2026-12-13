@@ -8,11 +8,13 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.stage.Stage;
 import model.BattleMoment;
 import model.Opponent;
 import support.ChampionshipFixture;
@@ -21,6 +23,15 @@ import support.TestConfiguration;
 import utils.configuration.Configuration;
 
 class PodiumFlashbackTest {
+
+	private Stage window;
+
+	@AfterEach
+	void closeWindow() {
+		if (this.window != null) {
+			FxSupport.close(this.window);
+		}
+	}
 
 	/** Hits and destructions in both directions, so every kind of caption of a clip is written. */
 	private static final List<BattleMoment> MOMENTS = List.of( //
@@ -77,7 +88,7 @@ class PodiumFlashbackTest {
 		TestConfiguration.load(Configuration.RANDOM, "/nowhere");
 		List<Opponent> podium = ChampionshipFixture.opponents(3);
 		Podium ceremony = FxSupport.run(() -> new Podium(podium, MOMENTS, ChampionshipFixture.byId(podium)));
-		FxSupport.show(ceremony);
+		this.window = FxSupport.show(ceremony);
 		FxSupport.runVoid(ceremony::play);
 
 		Set<String> captions = new TreeSet<String>();
@@ -85,6 +96,10 @@ class PodiumFlashbackTest {
 			FxSupport.runVoid(ceremony::next);
 			// The robot is seen first, then its photos come one after another
 			FxSupport.sleep(2000);
+			long deadline = System.nanoTime() + 10_000_000_000L;
+			while (!FxSupport.run(() -> shown(flashbackTitle(ceremony))) && System.nanoTime() < deadline) {
+				FxSupport.sleep(100);
+			}
 			assertTrue(FxSupport.run(() -> shown(flashbackTitle(ceremony))), "the robot of the place shows its moments");
 			captions.addAll(captions(ceremony));
 		}

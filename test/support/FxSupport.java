@@ -16,6 +16,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import widgets.GameWindow;
+import widgets.Theme;
 
 /**
  * Starts the JavaFX toolkit once for the whole test run, and runs code on its
@@ -86,7 +87,7 @@ public final class FxSupport {
 	public static Stage show(Node node) {
 		return run(() -> {
 			Stage window = new Stage();
-			window.setScene(new Scene(new StackPane(node), 800, 600));
+			window.setScene(Theme.apply(new Scene(new StackPane(node), 800, 600)));
 			window.show();
 			return window;
 		});
