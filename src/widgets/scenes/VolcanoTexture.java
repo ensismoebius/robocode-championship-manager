@@ -33,12 +33,6 @@ final class VolcanoTexture {
 	private VolcanoTexture() {
 	}
 
-	/** The smooth step from 0 at the first edge to 1 at the second. */
-	private static double smooth(double low, double high, double value) {
-		double time = Math.max(0, Math.min(1, (value - low) / (high - low)));
-		return time * time * (3 - 2 * time);
-	}
-
 	/**
 	 * Where a height (positive up, from the lava) is on the rock texture: 1 at the lava, 0 at the highest. The low part of the rock,
 	 * the cliffs that are seen close, takes most of the texture.
@@ -50,22 +44,22 @@ final class VolcanoTexture {
 	/** One pixel of the rock, or of its own light. */
 	private static int rockPixel(int posX, int posY, boolean glow) {
 		double across = (posX + 0.5) / 512 * LavaTexture.PERIOD;
-		double up = (posY + 0.5) / 512;
+		double vertical = (posY + 0.5) / 512;
 		if (glow) {
 			// The foot of the cliffs glows with the lava beside it; a few thin veins of fire run low on them
-			int light = TextureMath.mix(0x000000, 0x3c1004, Math.pow(smooth(0.9, 1.0, up), 2));
+			int light = TextureMath.mix(0x000000, 0x3c1004, Math.pow(TextureMath.smooth(0.9, 1.0, vertical), 2));
 			// Only here and there, where a crack reaches the lava
-			double vein = 1 - Math.abs(LavaTexture.fbm(across * 1.5, up * 9, 4, 207) - 0.5) * 60;
-			double where = smooth(0.62, 0.72, LavaTexture.fbm(across * 0.7, up * 3, 3, 208));
-			return TextureMath.mix(light, 0x8a2a08, Math.max(0, vein) * where * smooth(0.7, 0.9, up) * 0.6);
+			double vein = 1 - Math.abs(LavaTexture.fbm(across * 1.5, vertical * 9, 4, 207) - 0.5) * 60;
+			double where = TextureMath.smooth(0.62, 0.72, LavaTexture.fbm(across * 0.7, vertical * 3, 3, 208));
+			return TextureMath.mix(light, 0x8a2a08, Math.max(0, vein) * where * TextureMath.smooth(0.7, 0.9, vertical) * 0.6);
 		}
-		double warp = LavaTexture.fbm(across, up * 6, 3, 201);
-		double layers = smooth(0.48, 0.66, LavaTexture.fbm(across * 0.5 + warp * 0.8, up * 36, 4, 202));
-		int color = TextureMath.mix(0x231c1a, 0x3a302a, LavaTexture.fbm(across * 2, up * 12, 4, 203));
+		double warp = LavaTexture.fbm(across, vertical * 6, 3, 201);
+		double layers = TextureMath.smooth(0.48, 0.66, LavaTexture.fbm(across * 0.5 + warp * 0.8, vertical * 36, 4, 202));
+		int color = TextureMath.mix(0x231c1a, 0x3a302a, LavaTexture.fbm(across * 2, vertical * 12, 4, 203));
 		color = TextureMath.mix(color, 0x17110f, layers * 0.65);
 		// Ash on the heights, the warm light of the lava on the foot
-		color = TextureMath.mix(color, 0x5e5650, smooth(0.5, 0.12, up) * (0.3 + 0.5 * LavaTexture.fbm(across * 3, up * 18, 3, 204)));
-		return TextureMath.mix(color, 0x5a2614, smooth(0.78, 0.98, up) * 0.5);
+		color = TextureMath.mix(color, 0x5e5650, TextureMath.smooth(0.5, 0.12, vertical) * (0.3 + 0.5 * LavaTexture.fbm(across * 3, vertical * 18, 3, 204)));
+		return TextureMath.mix(color, 0x5a2614, TextureMath.smooth(0.78, 0.98, vertical) * 0.5);
 	}
 
 	/** One pixel of the inside of a cave, or of its own light. */
@@ -73,10 +67,10 @@ final class VolcanoTexture {
 		double deep = (posX + 0.5) / 128;
 		double speck = TextureMath.lattice(posX, posY, 128, 32, 211);
 		if (glow) {
-			int light = TextureMath.mix(0x000000, 0x0b302a, smooth(0.3, 1, deep));
-			return speck > 0.965 ? TextureMath.mix(light, 0x34c8a8, smooth(0.25, 0.9, deep)) : light;
+			int light = TextureMath.mix(0x000000, 0x0b302a, TextureMath.smooth(0.3, 1, deep));
+			return speck > 0.965 ? TextureMath.mix(light, 0x34c8a8, TextureMath.smooth(0.25, 0.9, deep)) : light;
 		}
-		int color = TextureMath.mix(0x30241f, 0x060404, smooth(0, 0.85, deep));
+		int color = TextureMath.mix(0x30241f, 0x060404, TextureMath.smooth(0, 0.85, deep));
 		return TextureMath.mix(color, 0x000000, speck * 0.35);
 	}
 
@@ -97,10 +91,10 @@ final class VolcanoTexture {
 		double warpV = LavaTexture.fbm(smokeX + 9.1, smokeZ + 4.4, 3, 142);
 		double density = LavaTexture.fbm(smokeX + 2.2 * warpU, smokeZ + 2.2 * warpV, 5, 143);
 		// Near the horizon the smoke melts into the glowing haze, so it is not drawn out into streaks
-		double cover = smooth(0.34, 0.62, density) * smooth(0.18, 0.42, upward);
-		double thick = smooth(0.5, 0.8, density);
+		double cover = TextureMath.smooth(0.34, 0.62, density) * TextureMath.smooth(0.18, 0.42, upward);
+		double thick = TextureMath.smooth(0.5, 0.8, density);
 		// How much the lava below lights the air: a lot at the horizon, nothing at the top
-		double glow = Math.pow(smooth(0.95, 0.0, upward), 1.3);
+		double glow = Math.pow(TextureMath.smooth(0.95, 0.0, upward), 1.3);
 
 		// The air: a dark maroon at the top, a red glow toward the horizon
 		int color = TextureMath.mix(0x120708, 0x6a1a08, glow);

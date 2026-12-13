@@ -4,7 +4,6 @@ import static widgets.scenes.BattleArena3D.FREEZE_SECONDS;
 import static widgets.scenes.ArenaHelpers.findBullet;
 import static widgets.scenes.ArenaHelpers.toCss;
 import java.io.ByteArrayInputStream;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;

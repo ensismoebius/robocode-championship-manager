@@ -21,7 +21,7 @@ public final class OnScreen {
 	}
 
 	/** Whether the node is in a window that is showing, as it changes. */
-	public static ObservableValue<Boolean> of(Node node) {
+	public static ObservableValue<Boolean> visible(Node node) {
 		return node.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
 	}
 
@@ -31,7 +31,7 @@ public final class OnScreen {
 	 * the node, forever.
 	 */
 	public static <T extends Animation> T animate(Node node, T animation) {
-		ObservableValue<Boolean> shown = of(node);
+		ObservableValue<Boolean> shown = visible(node);
 		shown.addListener((observable, was, now) -> {
 			if (now) {
 				animation.play();
@@ -47,6 +47,6 @@ public final class OnScreen {
 
 	/** Runs the first action when the node comes on the screen, and the second when it leaves it. */
 	public static void whileShown(Node node, Runnable shown, Runnable gone) {
-		of(node).addListener((observable, was, now) -> (now ? shown : gone).run());
+		visible(node).addListener((observable, was, now) -> (now ? shown : gone).run());
 	}
 }

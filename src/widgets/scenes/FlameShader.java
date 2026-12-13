@@ -35,12 +35,6 @@ final class FlameShader {
 	private FlameShader() {
 	}
 
-	/** Eases from 0 at the first edge to 1 at the second. */
-	private static double smooth(double edge0, double edge1, double value) {
-		double fraction = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
-		return fraction * fraction * (3 - 2 * fraction);
-	}
-
 	/** A pseudo random value from 0 to 1 for a point of the grid of the noise. */
 	private static double hash(int cellX, int cellY, long seed) {
 		long bits = cellX * 374761393L + cellY * 668265263L + seed * 2246822519L;
@@ -53,8 +47,8 @@ final class FlameShader {
 	private static double noise(double posX, double posY, long seed) {
 		int cellX = (int) Math.floor(posX);
 		int cellY = (int) Math.floor(posY);
-		double fractionX = smooth(0, 1, posX - cellX);
-		double fractionY = smooth(0, 1, posY - cellY);
+		double fractionX = TextureMath.smooth(0, 1, posX - cellX);
+		double fractionY = TextureMath.smooth(0, 1, posY - cellY);
 		double top = hash(cellX, cellY, seed) * (1 - fractionX) + hash(cellX + 1, cellY, seed) * fractionX;
 		double bottom = hash(cellX, cellY + 1, seed) * (1 - fractionX) + hash(cellX + 1, cellY + 1, seed) * fractionX;
 		return top * (1 - fractionY) + bottom * fractionY;
@@ -97,7 +91,7 @@ final class FlameShader {
 		double sway = (fractal(across * 1.3 + 3.7, rise * 1.8 - time * 2.2, seed) - 0.5) * 0.9 * rise;
 		double bent = across + sway;
 		// A drop: round at the base, which closes in a point at the very bottom, thin at the top
-		double width = 0.8 * Math.pow(1 - rise, 0.9) * (0.1 + 0.9 * smooth(0, 0.3, rise));
+		double width = 0.8 * Math.pow(1 - rise, 0.9) * (0.1 + 0.9 * TextureMath.smooth(0, 0.3, rise));
 		double body = 1 - Math.abs(bent) / Math.max(width, 1e-3);
 		// The turbulence that tears the flame, stronger toward the top
 		double torn = fractal(across * 2.6, rise * 3.2 - time * 3.0, seed + 11) - 0.5;
@@ -123,11 +117,11 @@ final class FlameShader {
 				double rise = 1 - (posY + 0.5) / HEIGHT;
 				double[] flame = densityAt((posX + 0.5) / WIDTH * 2 - 1, rise, time, seed);
 				// Crisp edges, a little soft; the base fades into the air
-				double alpha = smooth(0.1, 0.4, flame[0]) * smooth(0, 0.02, rise);
+				double alpha = TextureMath.smooth(0.1, 0.4, flame[0]) * TextureMath.smooth(0, 0.02, rise);
 				Color color = heatColor(flame[1], blue);
 				if (!blue) {
 					// Blue where it is born
-					color = color.interpolate(BASE_BLUE, 0.85 * (1 - smooth(0, 0.14, rise)));
+					color = color.interpolate(BASE_BLUE, 0.85 * (1 - TextureMath.smooth(0, 0.14, rise)));
 				}
 				image.getPixelWriter().setColor(posX, posY, Color.color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(1, alpha * (0.7 + 0.3 * flame[1]))));
 			}

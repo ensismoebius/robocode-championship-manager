@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -12,6 +15,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.Persistence;
+import org.hibernate.Session;
 import utils.configuration.Configuration;
 
 /**
@@ -46,7 +50,23 @@ public class Database {
 			Database.entityManagerFactory = Persistence.createEntityManagerFactory("PURobocode", persistenceMap);
 		}
 
-		return Database.entityManagerFactory.createEntityManager();
+		EntityManager entityManager = Database.entityManagerFactory.createEntityManager();
+		try {
+			entityManager.unwrap(Session.class).doWork(connection -> configureSqlite(connection));
+		} catch (RuntimeException sqlException) {
+			entityManager.close();
+			throw new IllegalStateException("Não foi possível configurar a conexão SQLite", sqlException);
+		}
+		return entityManager;
+	}
+
+	/** Applies SQLite settings to the physical connection returned by HikariCP. */
+	private static void configureSqlite(Connection connection) throws SQLException {
+		try (Statement statement = connection.createStatement()) {
+			statement.execute("PRAGMA foreign_keys=ON");
+			statement.execute("PRAGMA journal_mode=WAL");
+			statement.execute("PRAGMA busy_timeout=10000");
+		}
 	}
 
 	/**

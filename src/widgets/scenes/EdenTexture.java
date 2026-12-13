@@ -58,12 +58,6 @@ final class EdenTexture {
 	private EdenTexture() {
 	}
 
-	/** The smooth step from 0 at the first edge to 1 at the second. */
-	private static double smooth(double low, double high, double value) {
-		double time = Math.max(0, Math.min(1, (value - low) / (high - low)));
-		return time * time * (3 - 2 * time);
-	}
-
 	/**
 	 * One pixel of the sky. The clouds are read on a flat layer high above, as the sky is seen through the opening
 	 * of the roof, so they keep their shape over the head instead of pinching to a point.
@@ -82,8 +76,8 @@ final class EdenTexture {
 		double warpU = LavaTexture.fbm(cloudX + 3.1, cloudZ + 7.7, 3, 81);
 		double warpV = LavaTexture.fbm(cloudX + 11.3, cloudZ + 2.9, 3, 82);
 		double density = LavaTexture.fbm(cloudX + 1.8 * warpU, cloudZ + 1.8 * warpV, 5, 83);
-		double cover = smooth(0.40, 0.60, density);
-		double thick = smooth(0.52, 0.78, density);
+		double cover = TextureMath.smooth(0.40, 0.60, density);
+		double thick = TextureMath.smooth(0.52, 0.78, density);
 
 		// The sun, low in the south west
 		double sunPolar = Math.toRadians(38);
@@ -99,14 +93,14 @@ final class EdenTexture {
 		color = TextureMath.mix(color, 0xd3e3e8, halo * (1 - thick) * 0.35);
 		color = TextureMath.mix(color, 0xfff8e8, Math.exp(-Math.pow(angle / 0.045, 2)) * (1 - cover * 0.7));
 		// A dark haze toward the horizon, behind the stadium
-		return TextureMath.mix(color, 0x2b363f, smooth(0.3, 0.05, upward));
+		return TextureMath.mix(color, 0x2b363f, TextureMath.smooth(0.3, 0.05, upward));
 	}
 
 	/** How deep a pixel of the bark is in one of the rings around the trunk, from 0 to 1. The picture repeats. */
 	private static double groove(int posX, int posY) {
 		double warp = LavaTexture.fbm(posX / 256.0 * 6, posY / 256.0 * 6, 3, 121);
 		double row = posY / 256.0 * 16 + warp * 1.5;
-		return smooth(0.16, 0.02, Math.abs(row - Math.rint(row)));
+		return TextureMath.smooth(0.16, 0.02, Math.abs(row - Math.rint(row)));
 	}
 
 	/** One pixel of the bark: long streaks, lighter and darker, and the dark rings */
@@ -121,7 +115,7 @@ final class EdenTexture {
 		double patch = LavaTexture.fbm(posX / 256.0 * 6, posY / 256.0 * 6, 4, 131);
 		double grain = LavaTexture.fbm(posX / 256.0 * 18, posY / 256.0 * 18, 2, 132);
 		int earth = TextureMath.mix(0x5a4430, 0x7c6347, grain);
-		return TextureMath.mix(earth, TextureMath.mix(0x2f4a22, 0x4f7a34, grain), smooth(0.52, 0.66, patch));
+		return TextureMath.mix(earth, TextureMath.mix(0x2f4a22, 0x4f7a34, grain), TextureMath.smooth(0.52, 0.66, patch));
 	}
 
 	/** One pixel of the crowd: a seat every few units, a person in most of them */

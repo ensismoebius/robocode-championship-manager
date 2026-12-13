@@ -58,10 +58,10 @@ final class VolcanoTour {
 	}
 
 	/** How far the straight way between two points passes from the foot of the nearest volcano, seen from above. */
-	private static double clearance(double[] from, double[] to, List<VolcanoHighlands.Peak> peaks) {
+	private static double clearance(double[] from, double[] target, List<VolcanoHighlands.Peak> peaks) {
 		double least = Double.POSITIVE_INFINITY;
-		double alongX = to[0] - from[0];
-		double alongZ = to[2] - from[2];
+		double alongX = target[0] - from[0];
+		double alongZ = target[2] - from[2];
 		double length2 = Math.max(1e-9, alongX * alongX + alongZ * alongZ);
 		for (VolcanoHighlands.Peak peak : peaks) {
 			double share = Math.max(0, Math.min(1, ((peak.posX() - from[0]) * alongX + (peak.posZ() - from[2]) * alongZ) / length2));

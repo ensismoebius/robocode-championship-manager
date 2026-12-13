@@ -206,7 +206,7 @@ public class BattleArena3D extends StackPane {
 	// Playback
 	BattleRecording recording;
 	/** Whether the arena is in a window that is showing */
-	private final ObservableValue<Boolean> onScreen = OnScreen.of(this);
+	private final ObservableValue<Boolean> onScreen = OnScreen.visible(this);
 	double fieldWidth = 800;
 	double fieldHeight = 600;
 	final Map<Integer, RobotView> robots = new HashMap<Integer, RobotView>();

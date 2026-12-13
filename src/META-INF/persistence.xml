@@ -16,9 +16,10 @@
 			<!-- The URL comes from the database file in the configuration, see utils.database.Database -->
 			<property name="hibernate.dialect" value="org.hibernate.community.dialect.SQLiteDialect" />
 			<!-- Passed to the SQLite driver: the web server and the screen write at the same time -->
-			<property name="hibernate.connection.busy_timeout" value="10000" />
-			<property name="hibernate.connection.journal_mode" value="WAL" />
-			<property name="hibernate.connection.foreign_keys" value="true" />
+			<property name="hibernate.transaction.jta.platform" value="org.hibernate.engine.transaction.jta.platform.internal.NoJtaPlatform" />
+			<property name="hibernate.connection.provider_class" value="org.hibernate.hikaricp.internal.HikariCPConnectionProvider" />
+			<property name="hibernate.hikari.minimumIdle" value="1" />
+			<property name="hibernate.hikari.maximumPoolSize" value="10" />
 			<!-- Creates missing tables/columns and never drops data -->
 			<property name="hibernate.hbm2ddl.auto" value="update" />
 			<!-- <property name="hibernate.show_sql" value="true" /> -->

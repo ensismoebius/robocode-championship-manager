@@ -58,6 +58,7 @@ public final class KeyHints {
 		hold(scene.getWindow());
 	}
 
+	/** Keeps the Alt-shortcut indicator synchronized with the window focus state. */
 	private static void hold(javafx.stage.Window window) {
 		if (window != null) {
 			window.focusedProperty().addListener((observable, was, focused) -> HELD.set(false));

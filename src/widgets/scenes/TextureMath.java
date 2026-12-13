@@ -32,6 +32,12 @@ final class TextureMath {
 		return row << 16 | graphics << 8 | blValue;
 	}
 
+	/** Eases from 0 at the first edge to 1 at the second. */
+	static double smooth(double low, double high, double value) {
+		double time = Math.max(0, Math.min(1, (value - low) / (high - low)));
+		return time * time * (3 - 2 * time);
+	}
+
 	/**
 	 * A pseudo random value from 0 to 1 at a lattice point, the same for the same
 	 * point and seed, repeating every periodU by periodV cells

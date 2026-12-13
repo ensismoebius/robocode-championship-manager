@@ -237,16 +237,16 @@ final class JungleArena {
 		double[] bend = { posX - side * 290, posZ + toward * 130 };
 		double[] end = { endX, toward * (riverZ + LavaFlows.bend(endX, phase)) };
 		int count = 10;
-		double[] xs = new double[count];
-		double[] zs = new double[count];
+		double[] xPositions = new double[count];
+		double[] zPositions = new double[count];
 		double[] halves = new double[count];
 		for (int index = 0; index < count; index++) {
 			double time = (double) index / (count - 1);
-			xs[index] = (1 - time) * (1 - time) * start[0] + 2 * (1 - time) * time * bend[0] + time * time * end[0];
-			zs[index] = (1 - time) * (1 - time) * start[1] + 2 * (1 - time) * time * bend[1] + time * time * end[1];
+			xPositions[index] = (1 - time) * (1 - time) * start[0] + 2 * (1 - time) * time * bend[0] + time * time * end[0];
+			zPositions[index] = (1 - time) * (1 - time) * start[1] + 2 * (1 - time) * time * bend[1] + time * time * end[1];
 			halves[index] = 15 + 6 * time;
 		}
-		host.lavaFlows.flowRibbon(xs, zs, halves, 3.3, -0.3, 0, water, 120);
+		host.lavaFlows.flowRibbon(xPositions, zPositions, halves, 3.3, -0.3, 0, water, 120);
 	}
 
 	/** Whether the point is in front of a waterfall, between it and the field, where a tree would hide it */

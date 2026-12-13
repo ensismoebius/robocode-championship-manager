@@ -326,8 +326,12 @@ public class RobotEditor extends HttpServlet {
 			parts = new String[] { matcher.group(1), matcher.group(2) };
 		}
 		Names names = new Names(parts[0], parts[1]);
+		this.validateJarNames(names, fromJar, robotJar, robot, errors);
+		return names;
+	}
 
-		// The team and robot names must have only numbers and/or alphabetical chars
+	/** Validates the names, class compatibility and availability of a robot jar. */
+	private void validateJarNames(Names names, String[] fromJar, Upload robotJar, Opponent robot, List<String> errors) {
 		if (!TEAM_NAME.matcher(names.team()).matches()) {
 			errors.add("O nome do time pode ter APENAS caracteres alfabéticos e numéricos!");
 		}
@@ -338,7 +342,6 @@ public class RobotEditor extends HttpServlet {
 		if (mismatch != null) {
 			errors.add(mismatch);
 		}
-		// It must run on the Java of the battles: a robot that would fail there is not registered
 		String incompatible = RobotJar.incompatibility(robotJar.content());
 		if (incompatible != null) {
 			errors.add(incompatible);
@@ -346,7 +349,6 @@ public class RobotEditor extends HttpServlet {
 		if (errors.isEmpty() && this.robotNameTaken(names.team(), names.robot(), robot.getId())) {
 			errors.add("Já existe um robô chamado " + names.team() + "." + names.robot() + ", escolha outro nome.");
 		}
-		return names;
 	}
 
 	/** Login, and the password (kept when editing and not sent) */

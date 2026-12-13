@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import support.FxSupport;
 import support.TestConfiguration;
-import utils.configuration.Configuration;
 
 /** The number of the round: in a knockout a double knockout does not count, the round is run again. */
 class ArenaRoundNumberTest {

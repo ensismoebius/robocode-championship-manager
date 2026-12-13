@@ -76,12 +76,6 @@ final class JungleCliffs {
 		return false;
 	}
 
-	/** The smooth step from 0 at the first edge to 1 at the second. */
-	private static double smooth(double low, double high, double value) {
-		double time = Math.max(0, Math.min(1, (value - low) / (high - low)));
-		return time * time * (3 - 2 * time);
-	}
-
 	/** Noise from 0 to 1 along z, the same for the same z and seed. */
 	private static double noise(double posZ, double scale, int seed) {
 		return LavaTexture.fbm(posZ / scale + 60, 0.5, 3, seed);
@@ -90,7 +84,7 @@ final class JungleCliffs {
 	/** Where the face of the wall is, as how far out from the line of the fall, at so far from the fall along it */
 	private static double face(double apart, double posZ) {
 		double far = Math.abs(apart);
-		return -ARMS * smooth(110, 260, far) + 70 * (noise(posZ, 260, 401) - 0.5) * smooth(260, 500, far);
+		return -ARMS * TextureMath.smooth(110, 260, far) + 70 * (noise(posZ, 260, 401) - 0.5) * TextureMath.smooth(260, 500, far);
 	}
 
 	/** How near the face of the wall the fall is felt: 1 at the fall, nothing far from it. */
@@ -123,11 +117,11 @@ final class JungleCliffs {
 		double fromFace = outward - face(apart, posZ);
 		// The face is sheer behind the fall and rougher away from it; the walls of the gorges are steep too
 		double band = depth < fromFace - 0.01 ? 40 + 30 * noise(posZ + outward, 90, 402) : 14 + (1 - fall) * 70 * (0.6 + 0.8 * noise(posZ, 140, 403));
-		double top = TOP + CLIMB * Math.max(0, outward - FLAT) + 60 * smooth(300, 900, Math.abs(apart));
+		double top = TOP + CLIMB * Math.max(0, outward - FLAT) + 60 * TextureMath.smooth(300, 900, Math.abs(apart));
 		top += 90 * (noise(posZ + outward * 0.7, 220, 404) - 0.5) * (1 - fall);
 		// The bed of the stream, a little lower than its banks
 		top -= 18 * Math.exp(-(apart / 45) * (apart / 45)) * (outward < FLAT + 60 ? 1 : 0);
-		return top * smooth(0, band, depth);
+		return top * TextureMath.smooth(0, band, depth);
 	}
 
 	/** The point in the arena so far out from the face of the wall, at z, at its height. */
@@ -152,13 +146,13 @@ final class JungleCliffs {
 	 */
 	private void land(double[] wall, JungleArena.JungleMaterials materials, Random wild) {
 		List<Double> outs = steps(new double[][] { { -ARMS - 150, -40, 20 }, { -40, 60, 10 }, { 60, 400, 20 }, { 400, REACH - Math.abs(wall[0]) + 100, 40 } });
-		List<Double> zs = steps(new double[][] { { -2100, -700, 50 }, { -700, 700, 20 }, { 700, 2100, 50 } });
-		double[][][] grid = new double[outs.size()][zs.size()][];
-		double[][] rises = new double[outs.size()][zs.size()];
+		List<Double> zPositions = steps(new double[][] { { -2100, -700, 50 }, { -700, 700, 20 }, { 700, 2100, 50 } });
+		double[][][] grid = new double[outs.size()][zPositions.size()][];
+		double[][] rises = new double[outs.size()][zPositions.size()];
 		for (int row = 0; row < outs.size(); row++) {
-			for (int col = 0; col < zs.size(); col++) {
+			for (int col = 0; col < zPositions.size(); col++) {
 				double outward = outs.get(row);
-				double posZ = zs.get(col);
+				double posZ = zPositions.get(col);
 				double rise = this.height(wall, outward, posZ);
 				// The top is rough, but not over the stream
 				if (rise > TOP * 0.95) {
@@ -173,8 +167,21 @@ final class JungleCliffs {
 		for (int tone = 0; tone < rock.length; tone++) {
 			rock[tone] = new SurfaceMesh();
 		}
-		for (int row = 0; row + 1 < outs.size(); row++) {
-			for (int col = 0; col + 1 < zs.size(); col++) {
+		this.addLandFacets(grid, rises, moss, rock);
+		PhongMaterial mossy = materials.moss();
+		this.host.arena.getChildren().add(moss.view(mossy));
+		for (int tone = 0; tone < rock.length; tone++) {
+			PhongMaterial stone = new PhongMaterial(Color.web(ROCK_TONES[tone]));
+			stone.setSpecularColor(Color.gray(0.08));
+			stone.setSpecularPower(14);
+			this.host.arena.getChildren().add(rock[tone].view(stone));
+		}
+	}
+
+	/** Builds the triangular rock and moss faces from the sampled land grid. */
+	private void addLandFacets(double[][][] grid, double[][] rises, SurfaceMesh moss, SurfaceMesh[] rock) {
+		for (int row = 0; row + 1 < grid.length; row++) {
+			for (int col = 0; col + 1 < grid[row].length; col++) {
 				double[] first = grid[row][col];
 				double[] second = grid[row][col + 1];
 				double[] third = grid[row + 1][col + 1];
@@ -189,14 +196,6 @@ final class JungleCliffs {
 				this.facet(first, second, third, moss, tone);
 				this.facet(first, third, fourth, moss, tone);
 			}
-		}
-		PhongMaterial mossy = materials.moss();
-		this.host.arena.getChildren().add(moss.view(mossy));
-		for (int tone = 0; tone < rock.length; tone++) {
-			PhongMaterial stone = new PhongMaterial(Color.web(ROCK_TONES[tone]));
-			stone.setSpecularColor(Color.gray(0.08));
-			stone.setSpecularPower(14);
-			this.host.arena.getChildren().add(rock[tone].view(stone));
 		}
 	}
 
@@ -224,7 +223,12 @@ final class JungleCliffs {
 	 * at the edge, leaning over the face.
 	 */
 	private void canopy(double[] wall, JungleArena.JungleMaterials materials, Random wild) {
-		// The crowns are clumps of leaves as those of the trees, a little sunk into the top so it does not show between them
+		this.addCrownTrees(wall, materials, wild);
+		this.addEdgeTrees(wall, materials, wild);
+	}
+
+	/** Places the crowns of the forest canopy on the top of a wall. */
+	private void addCrownTrees(double[] wall, JungleArena.JungleMaterials materials, Random wild) {
 		Forest crowns = new Forest();
 		int placed = 0;
 		for (int attempt = 0; attempt < 6000 && placed < 260; attempt++) {
@@ -245,7 +249,10 @@ final class JungleCliffs {
 		canopy.setMaterial(materials.leaves());
 		canopy.setCullFace(CullFace.BACK);
 		this.host.arena.getChildren().add(canopy);
-		// Big trees at the edge, on both sides of the fall
+	}
+
+	/** Places large leaning trees along both sides of the waterfall edge. */
+	private void addEdgeTrees(double[] wall, JungleArena.JungleMaterials materials, Random wild) {
 		Forest edge = new Forest();
 		for (int tree = 0; tree < 9; tree++) {
 			double apart = (wild.nextBoolean() ? 1 : -1) * (130 + wild.nextDouble() * 650);
@@ -328,17 +335,17 @@ final class JungleCliffs {
 	/** The stream over the top that becomes the fall: it comes out of the forest and runs to the lip. */
 	private void stream(double[] wall, JungleArena.JungleMaterials materials) {
 		int count = 16;
-		double[] xs = new double[count];
-		double[] zs = new double[count];
+		double[] xPositions = new double[count];
+		double[] zPositions = new double[count];
 		double[] halves = new double[count];
 		for (int index = 0; index < count; index++) {
 			double share = (double) index / (count - 1);
 			double outward = FLAT - (FLAT + 2.5) * share;
-			xs[index] = wall[0] + wall[2] * outward;
-			zs[index] = wall[1] + 14 * Math.sin(share * 5) * (1 - share);
+			xPositions[index] = wall[0] + wall[2] * outward;
+			zPositions[index] = wall[1] + 14 * Math.sin(share * 5) * (1 - share);
 			// It widens as it comes to the lip, as wide as the fall
 			halves[index] = 30 + 40 * share * share;
 		}
-		this.host.lavaFlows.flowRibbon(xs, zs, halves, GROUND - LIP, -0.35, 0, materials.water(), 120);
+		this.host.lavaFlows.flowRibbon(xPositions, zPositions, halves, GROUND - LIP, -0.35, 0, materials.water(), 120);
 	}
 }

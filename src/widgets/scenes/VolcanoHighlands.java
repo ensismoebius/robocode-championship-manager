@@ -106,9 +106,9 @@ final class VolcanoHighlands {
 		this.clock += deltaTime;
 		for (Swarm swarm : this.swarms) {
 			swarm.turn().setAngle(swarm.turn().getAngle() + swarm.speed() * deltaTime);
-			boolean up = ((this.clock * 7 + swarm.beat()) % 1 + 1) % 1 < 0.5;
-			swarm.wingsUp().setVisible(up);
-			swarm.wingsDown().setVisible(!up);
+			boolean wingsRaised = ((this.clock * 7 + swarm.beat()) % 1 + 1) % 1 < 0.5;
+			swarm.wingsUp().setVisible(wingsRaised);
+			swarm.wingsDown().setVisible(!wingsRaised);
 		}
 	}
 
@@ -122,9 +122,9 @@ final class VolcanoHighlands {
 		List<double[]> chosen = new ArrayList<>();
 		for (int index = 0; index < angles.size(); index++) {
 			double from = angles.get(index);
-			double to = index + 1 < angles.size() ? angles.get(index + 1) : angles.get(0) + Math.PI * 2;
+			double nextAngle = index + 1 < angles.size() ? angles.get(index + 1) : angles.get(0) + Math.PI * 2;
 			if (wild.nextDouble() < 0.75) {
-				chosen.add(new double[] { (from + to) / 2, 150 + wild.nextDouble() * 60, 110 + wild.nextDouble() * 50 });
+				chosen.add(new double[] { (from + nextAngle) / 2, 150 + wild.nextDouble() * 60, 110 + wild.nextDouble() * 50 });
 			}
 		}
 		if (angles.isEmpty()) {
@@ -193,7 +193,26 @@ final class VolcanoHighlands {
 		int rings = steps.length;
 		double[][][] points = new double[rings][SEGMENTS][];
 		double[][] heights = new double[rings][SEGMENTS];
+		this.buildLandPoints(steps, points, heights);
+		SurfaceMesh land = new SurfaceMesh();
+		for (int ring = 0; ring + 1 < rings; ring++) {
+			for (int segment = 0; segment < SEGMENTS; segment++) {
+				int next = (segment + 1) % SEGMENTS;
+				float from = (float) ((double) segment / SEGMENTS * ROCK_TILES);
+				float nextTile = (float) ((double) (segment + 1) / SEGMENTS * ROCK_TILES);
+				float[] coords = { from, (float) VolcanoTexture.rockV(heights[ring][segment]), nextTile, (float) VolcanoTexture.rockV(heights[ring][next]), nextTile,
+						(float) VolcanoTexture.rockV(heights[ring + 1][next]), from, (float) VolcanoTexture.rockV(heights[ring + 1][segment]) };
+				land.quad(points[ring][segment], points[ring][next], points[ring + 1][next], points[ring + 1][segment], coords, UP);
+			}
+		}
+		this.host.arena.getChildren().add(land.view(rock));
+		this.springs(wild);
+	}
+
+	/** Builds the ring and segment points of the volcanic highlands land mesh. */
+	private void buildLandPoints(double[] steps, double[][][] points, double[][] heights) {
 		double step = Math.PI * 2 / SEGMENTS;
+		int rings = steps.length;
 		for (int segment = 0; segment < SEGMENTS; segment++) {
 			double angle = segment * step;
 			double shore = shore(angle);
@@ -203,24 +222,7 @@ final class VolcanoHighlands {
 				double smooth = LavaTexture.fbm(around(angle, 2), ring * 0.83 + 0.3, 3, 310);
 				double rough = TextureMath.lattice(segment, ring, SEGMENTS, 64, 311);
 				double bump = 0.7 * smooth + 0.3 * rough;
-				double rise = switch (ring) {
-				case 0 -> -16;
-				case 1 -> LEDGE_HEIGHT - 2;
-				case 2 -> LEDGE_HEIGHT;
-				case 3 -> LEDGE_HEIGHT + cliff * (0.24 + 0.14 * bump);
-				case 4 -> LEDGE_HEIGHT + cliff * (0.6 + 0.16 * bump);
-				case 5 -> cliff * (0.88 + 0.1 * bump);
-				case 6 -> cliff;
-				case 7 -> cliff + 60 * bump;
-				case 8 -> cliff + 40 + 160 * bump;
-				case 9 -> cliff + 150 + 380 * bump;
-				case 10 -> 600 + 900 * bump;
-				case 11 -> 800 + 1100 * bump;
-				case 12 -> 1000 + 1500 * bump;
-				case 13 -> 1200 + 1800 * bump;
-				case 14 -> 1400 + 2000 * bump;
-				default -> 1000 + 1800 * bump;
-				};
+				double rise = landHeight(ring, cliff, bump);
 				if (ring >= 10) {
 					rise = Math.max(rise, cliff + 80);
 				}
@@ -233,24 +235,33 @@ final class VolcanoHighlands {
 				} else if (ring >= 3) {
 					distance += shift * 8;
 				}
-				double at = angle + turn * step * (ring >= 7 ? 0.6 : ring >= 3 ? 0.25 : 0);
-				points[ring][segment] = new double[] { Math.cos(at) * distance, -rise, Math.sin(at) * distance };
+				double rotatedAngle = angle + turn * step * (ring >= 7 ? 0.6 : ring >= 3 ? 0.25 : 0);
+				points[ring][segment] = new double[] { Math.cos(rotatedAngle) * distance, -rise, Math.sin(rotatedAngle) * distance };
 				heights[ring][segment] = rise;
 			}
 		}
-		SurfaceMesh land = new SurfaceMesh();
-		for (int ring = 0; ring + 1 < rings; ring++) {
-			for (int segment = 0; segment < SEGMENTS; segment++) {
-				int next = (segment + 1) % SEGMENTS;
-				float from = (float) ((double) segment / SEGMENTS * ROCK_TILES);
-				float to = (float) ((double) (segment + 1) / SEGMENTS * ROCK_TILES);
-				float[] coords = { from, (float) VolcanoTexture.rockV(heights[ring][segment]), to, (float) VolcanoTexture.rockV(heights[ring][next]), to,
-						(float) VolcanoTexture.rockV(heights[ring + 1][next]), from, (float) VolcanoTexture.rockV(heights[ring + 1][segment]) };
-				land.quad(points[ring][segment], points[ring][next], points[ring + 1][next], points[ring + 1][segment], coords, UP);
-			}
-		}
-		this.host.arena.getChildren().add(land.view(rock));
-		this.springs(wild);
+	}
+
+	/** Calculates the target height for one ring of the highlands. */
+	private static double landHeight(int ring, double cliff, double bump) {
+		return switch (ring) {
+		case 0 -> -16;
+		case 1 -> LEDGE_HEIGHT - 2;
+		case 2 -> LEDGE_HEIGHT;
+		case 3 -> LEDGE_HEIGHT + cliff * (0.24 + 0.14 * bump);
+		case 4 -> LEDGE_HEIGHT + cliff * (0.6 + 0.16 * bump);
+		case 5 -> cliff * (0.88 + 0.1 * bump);
+		case 6 -> cliff;
+		case 7 -> cliff + 60 * bump;
+		case 8 -> cliff + 40 + 160 * bump;
+		case 9 -> cliff + 150 + 380 * bump;
+		case 10 -> 600 + 900 * bump;
+		case 11 -> 800 + 1100 * bump;
+		case 12 -> 1000 + 1500 * bump;
+		case 13 -> 1200 + 1800 * bump;
+		case 14 -> 1400 + 2000 * bump;
+		default -> 1000 + 1800 * bump;
+		};
 	}
 
 	/**
@@ -267,46 +278,12 @@ final class VolcanoHighlands {
 		double[][] outerBack = new double[ARCH + 1][];
 		double[][] arch = new double[ARCH + 1][2];
 		double[][] hood = new double[ARCH + 1][2];
-		for (int point = 0; point <= ARCH; point++) {
-			double turn = Math.PI * point / ARCH;
-			double jitter = 1 + (wild.nextDouble() - 0.5) * 0.16;
-			double rough = 1 + (wild.nextDouble() - 0.5) * 0.2;
-			boolean foot = point == 0 || point == ARCH;
-			arch[point][0] = half * Math.cos(turn) * jitter;
-			arch[point][1] = foot ? 0 : cave.height() * Math.sin(turn) * jitter;
-			hood[point][0] = (half + 55) * Math.cos(turn) * rough;
-			hood[point][1] = foot ? 0 : (cave.height() + 60) * Math.sin(turn) * rough;
-			innerFront[point] = cave.at(arch[point][0], LEDGE_HEIGHT + arch[point][1], front);
-			innerBack[point] = cave.at(arch[point][0] * 0.72, LEDGE_HEIGHT + arch[point][1] * 0.72, back);
-			outerFront[point] = cave.at(hood[point][0], LEDGE_HEIGHT + hood[point][1], front);
-			outerBack[point] = cave.at(hood[point][0] * 1.2, LEDGE_HEIGHT + hood[point][1] * 1.25, back + 20);
-		}
+		this.buildCaveArch(cave, front, back, wild, half, innerFront, innerBack, outerFront, outerBack, arch, hood);
 		double[] toField = { -Math.cos(cave.angle()), 0, -Math.sin(cave.angle()) };
 		SurfaceMesh inside = new SurfaceMesh();
 		SurfaceMesh outside = new SurfaceMesh();
 		SurfaceMesh dark = new SurfaceMesh();
-		double[] axisFront = cave.at(0, LEDGE_HEIGHT + cave.height() * 0.4, front);
-		double[] axisBack = cave.at(0, LEDGE_HEIGHT + cave.height() * 0.3, back);
-		double[] footFront = cave.at(0, LEDGE_HEIGHT, front);
-		double[] footBack = cave.at(0, LEDGE_HEIGHT, back);
-		for (int point = 0; point < ARCH; point++) {
-			float around = (float) point / ARCH;
-			float next = (float) (point + 1) / ARCH;
-			// Inside, facing the middle of the arch: it darkens toward the back
-			inside.quad(innerFront[point], innerFront[point + 1], innerBack[point + 1], innerBack[point], new float[] { 0, around, 0, next, 1, next, 1, around },
-					toward(middle(innerFront[point], innerBack[point + 1]), middle(axisFront, axisBack)));
-			// Outside, facing away from the arch, and the front of the arch, facing the field
-			float[] hoodCoords = { uOf(hood[point][0]), vOf(hood[point][1]), uOf(hood[point + 1][0]), vOf(hood[point + 1][1]), uOf(hood[point + 1][0] * 1.2),
-					vOf(hood[point + 1][1] * 1.25), uOf(hood[point][0] * 1.2), vOf(hood[point][1] * 1.25) };
-			outside.quad(outerFront[point], outerFront[point + 1], outerBack[point + 1], outerBack[point], hoodCoords,
-					toward(middle(footFront, footBack), middle(outerFront[point], outerBack[point + 1])));
-			float[] faceCoords = { uOf(arch[point][0]), vOf(arch[point][1]), uOf(arch[point + 1][0]), vOf(arch[point + 1][1]), uOf(hood[point + 1][0]), vOf(hood[point + 1][1]),
-					uOf(hood[point][0]), vOf(hood[point][1]) };
-			outside.quad(innerFront[point], innerFront[point + 1], outerFront[point + 1], outerFront[point], faceCoords, toField);
-			// The dark of the back
-			dark.triangle(axisBack, innerBack[point], innerBack[point + 1], new float[] { 0, 0, 0, 0, 0, 0 }, toField);
-		}
-		dark.triangle(axisBack, innerBack[ARCH], innerBack[0], new float[] { 0, 0, 0, 0, 0, 0 }, toField);
+		this.addCaveSurfaces(cave, front, back, innerFront, innerBack, outerFront, outerBack, arch, hood, inside, outside, dark, toField);
 		// The floor, a little above the ledge
 		double floor = LEDGE_HEIGHT + 0.6;
 		inside.quad(cave.at(arch[0][0], floor, front), cave.at(arch[ARCH][0], floor, front), cave.at(arch[ARCH][0] * 0.72, floor, back), cave.at(arch[0][0] * 0.72, floor, back),
@@ -324,14 +301,57 @@ final class VolcanoHighlands {
 		this.bats(cave, front, wild);
 	}
 
+	/** Builds the inner, outer and hood points of a cave arch. */
+	private void buildCaveArch(Cave cave, double front, double back, Random wild, double half, double[][] innerFront, double[][] innerBack,
+			double[][] outerFront, double[][] outerBack, double[][] arch, double[][] hood) {
+		for (int point = 0; point <= ARCH; point++) {
+			double turn = Math.PI * point / ARCH;
+			double jitter = 1 + (wild.nextDouble() - 0.5) * 0.16;
+			double rough = 1 + (wild.nextDouble() - 0.5) * 0.2;
+			boolean foot = point == 0 || point == ARCH;
+			arch[point][0] = half * Math.cos(turn) * jitter;
+			arch[point][1] = foot ? 0 : cave.height() * Math.sin(turn) * jitter;
+			hood[point][0] = (half + 55) * Math.cos(turn) * rough;
+			hood[point][1] = foot ? 0 : (cave.height() + 60) * Math.sin(turn) * rough;
+			innerFront[point] = cave.at(arch[point][0], LEDGE_HEIGHT + arch[point][1], front);
+			innerBack[point] = cave.at(arch[point][0] * 0.72, LEDGE_HEIGHT + arch[point][1] * 0.72, back);
+			outerFront[point] = cave.at(hood[point][0], LEDGE_HEIGHT + hood[point][1], front);
+			outerBack[point] = cave.at(hood[point][0] * 1.2, LEDGE_HEIGHT + hood[point][1] * 1.25, back + 20);
+		}
+	}
+
+	/** Builds the rock surfaces inside and around a cave arch. */
+	private void addCaveSurfaces(Cave cave, double front, double back, double[][] innerFront, double[][] innerBack, double[][] outerFront, double[][] outerBack,
+			double[][] arch, double[][] hood, SurfaceMesh inside, SurfaceMesh outside, SurfaceMesh dark, double[] toField) {
+		double[] axisFront = cave.at(0, LEDGE_HEIGHT + cave.height() * 0.4, front);
+		double[] axisBack = cave.at(0, LEDGE_HEIGHT + cave.height() * 0.3, back);
+		double[] footFront = cave.at(0, LEDGE_HEIGHT, front);
+		double[] footBack = cave.at(0, LEDGE_HEIGHT, back);
+		for (int point = 0; point < ARCH; point++) {
+			float around = (float) point / ARCH;
+			float next = (float) (point + 1) / ARCH;
+			inside.quad(innerFront[point], innerFront[point + 1], innerBack[point + 1], innerBack[point], new float[] { 0, around, 0, next, 1, next, 1, around },
+					toward(middle(innerFront[point], innerBack[point + 1]), middle(axisFront, axisBack)));
+			float[] hoodCoords = { uOf(hood[point][0]), vOf(hood[point][1]), uOf(hood[point + 1][0]), vOf(hood[point + 1][1]), uOf(hood[point + 1][0] * 1.2),
+					vOf(hood[point + 1][1] * 1.25), uOf(hood[point][0] * 1.2), vOf(hood[point][1] * 1.25) };
+			outside.quad(outerFront[point], outerFront[point + 1], outerBack[point + 1], outerBack[point], hoodCoords,
+					toward(middle(footFront, footBack), middle(outerFront[point], outerBack[point + 1])));
+			float[] faceCoords = { uOf(arch[point][0]), vOf(arch[point][1]), uOf(arch[point + 1][0]), vOf(arch[point + 1][1]), uOf(hood[point + 1][0]),
+					vOf(hood[point + 1][1]), uOf(hood[point][0]), vOf(hood[point][1]) };
+			outside.quad(innerFront[point], innerFront[point + 1], outerFront[point + 1], outerFront[point], faceCoords, toField);
+			dark.triangle(axisBack, innerBack[point], innerBack[point + 1], new float[] { 0, 0, 0, 0, 0, 0 }, toField);
+		}
+		dark.triangle(axisBack, innerBack[ARCH], innerBack[0], new float[] { 0, 0, 0, 0, 0, 0 }, toField);
+	}
+
 	/** Where the texture of the rock is across a cave, for a point so far across its mouth. */
 	private static float uOf(double across) {
 		return (float) (across / 350);
 	}
 
 	/** Where the texture of the rock is up a cave, for a point so high above its ledge. */
-	private static float vOf(double up) {
-		return (float) VolcanoTexture.rockV(LEDGE_HEIGHT + up);
+	private static float vOf(double vertical) {
+		return (float) VolcanoTexture.rockV(LEDGE_HEIGHT + vertical);
 	}
 
 	/** The point halfway between two others. */
@@ -340,8 +360,8 @@ final class VolcanoHighlands {
 	}
 
 	/** The direction from one point to another. */
-	private static double[] toward(double[] from, double[] to) {
-		return new double[] { to[0] - from[0], to[1] - from[1], to[2] - from[2] };
+	private static double[] toward(double[] origin, double[] destination) {
+		return new double[] { destination[0] - origin[0], destination[1] - origin[1], destination[2] - origin[2] };
 	}
 
 	/** Boulders fallen around the mouth of a cave, at its sides and over its arch, so its edges are rough as the cliff. */
@@ -393,20 +413,20 @@ final class VolcanoHighlands {
 
 	/** The bats of a cave, circling in front of its mouth, a little above it. */
 	private void bats(Cave cave, double front, Random wild) {
-		LowPoly up = new LowPoly();
+		LowPoly wingsRaised = new LowPoly();
 		LowPoly down = new LowPoly();
 		for (int bat = 0; bat < BATS; bat++) {
 			double turn = wild.nextDouble() * Math.PI * 2;
 			double reach = 35 + wild.nextDouble() * 85;
 			double height = (wild.nextDouble() - 0.5) * 70;
 			double[] body = { Math.cos(turn) * reach, height, Math.sin(turn) * reach };
-			up.box(body[0], body[1], body[2], 2.6, 2.6, 2.6);
+			wingsRaised.box(body[0], body[1], body[2], 2.6, 2.6, 2.6);
 			down.box(body[0], body[1], body[2], 2.6, 2.6, 2.6);
 			// The wings go out across the way the bat flies, which is around the flock
 			for (int side = -1; side <= 1; side += 2) {
 				double tipX = body[0] + Math.cos(turn) * side * 7.5;
 				double tipZ = body[2] + Math.sin(turn) * side * 7.5;
-				up.tube(body, new double[] { tipX, body[1] - 3.5, tipZ }, 1.1, 3);
+				wingsRaised.tube(body, new double[] { tipX, body[1] - 3.5, tipZ }, 1.1, 3);
 				down.tube(body, new double[] { tipX, body[1] + 2.5, tipZ }, 1.1, 3);
 			}
 		}
@@ -414,7 +434,7 @@ final class VolcanoHighlands {
 		skin.setSpecularColor(Color.BLACK);
 		double[] center = cave.at(0, LEDGE_HEIGHT + cave.height() + 40, front - 90);
 		Rotate rotate = new Rotate(wild.nextDouble() * 360, Rotate.Y_AXIS);
-		MeshView wingsUp = up.view(skin);
+		MeshView wingsUp = wingsRaised.view(skin);
 		MeshView wingsDown = down.view(skin);
 		for (MeshView view : List.of(wingsUp, wingsDown)) {
 			view.getTransforms().addAll(new Translate(center[0], center[1], center[2]), rotate);

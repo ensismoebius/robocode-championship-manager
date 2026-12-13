@@ -54,33 +54,33 @@ final class ClassCheck {
 		if (content.length < 10 || (content[0] & 0xff) != 0xca || (content[1] & 0xff) != 0xfe || (content[2] & 0xff) != 0xba || (content[3] & 0xff) != 0xbe) {
 			return null;
 		}
-		DataInputStream in = new DataInputStream(new ByteArrayInputStream(content, 4, content.length - 4));
-		int minor = in.readUnsignedShort();
-		int major = in.readUnsignedShort();
-		int count = in.readUnsignedShort();
+		DataInputStream input = new DataInputStream(new ByteArrayInputStream(content, 4, content.length - 4));
+		int minor = input.readUnsignedShort();
+		int major = input.readUnsignedShort();
+		int count = input.readUnsignedShort();
 		int[] tags = new int[count];
 		int[] first = new int[count];
 		int[] second = new int[count];
 		String[] texts = new String[count];
 		for (int index = 1; index < count; index++) {
-			int tag = in.readUnsignedByte();
+			int tag = input.readUnsignedByte();
 			tags[index] = tag;
 			switch (tag) {
-			case UTF8 -> texts[index] = in.readUTF();
-			case 3, 4 -> in.readInt();
+			case UTF8 -> texts[index] = input.readUTF();
+			case 3, 4 -> input.readInt();
 			// A long or a double takes two places of the pool
 			case 5, 6 -> {
-				in.readLong();
+				input.readLong();
 				index++;
 			}
-			case CLASS, 8, 16, 19, 20 -> first[index] = in.readUnsignedShort();
+			case CLASS, 8, 16, 19, 20 -> first[index] = input.readUnsignedShort();
 			case FIELD, METHOD, INTERFACE_METHOD, 12, 17, 18 -> {
-				first[index] = in.readUnsignedShort();
-				second[index] = in.readUnsignedShort();
+				first[index] = input.readUnsignedShort();
+				second[index] = input.readUnsignedShort();
 			}
 			case 15 -> {
-				in.readUnsignedByte();
-				in.readUnsignedShort();
+				input.readUnsignedByte();
+				input.readUnsignedShort();
 			}
 			default -> throw new IOException("constant pool entry of unknown kind " + tag);
 			}
